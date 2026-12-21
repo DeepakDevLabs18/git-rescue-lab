@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git Rescue Lab · Practice undoing Git mistakes</title>
+<meta name="description" content="Six interactive Git challenges. Predict what reset, restore, revert, stash and cherry-pick will do before trying them on your own files.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10171c;color:#f4f5eb;font:16px/1.5 system-ui,sans-serif;--mint:#acfac9;--muted:#adbdc5;--line:#334147}
+main{width:min(1100px,92%);margin:auto;padding-bottom:44px}
+header,footer,.row,nav,aside{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:24px 0;border-bottom:1px solid var(--line)}header strong{letter-spacing:-.6px;font-size:21px}
+mark{background:var(--mint);color:#14251c;border-radius:8px;padding:3px 8px;margin-right:8px;font: bold 19px monospace}
+a{color:var(--mint);text-underline-offset:5px;font-size:14px}
+button{font:inherit;cursor:pointer;color:inherit;background:transparent;border:1px solid #435259;border-radius:10px;padding:12px 16px;text-align:left}
+button:hover,button:focus-visible{border-color:var(--mint);background:#233931}
+nav{margin:26px 0;display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+nav button{padding:10px;font-size:14px;color:var(--muted);text-align:center}
+nav [aria-current=true],.primary{background:var(--mint);color:#102d21;border-color:var(--mint);font-weight:650}
+.primary:hover,.primary:focus-visible{background:#e1ffec}
+section{display:grid;grid-template-columns:1.05fr 1fr;gap:5%;margin-top:40px}
+h1{font-size:clamp(32px,4.3vw,54px);line-height:1.06;letter-spacing:-.05em;margin:13px 0 18px}
+p{color:#c1cfd5;max-width:53ch;margin:12px 0 20px}
+small,.label{color:var(--muted);font-size:13px}
+.label{font:600 12px monospace;text-transform:uppercase;letter-spacing:1.5px;color:var(--mint)}
+#choices{display:grid;gap:10px;margin-top:12px}
+#choices button{font:15px/1.4 monospace;overflow-wrap:anywhere;display:flex;gap:14px;align-items:center}
+kbd{color:var(--muted);border:1px solid #425058;padding:2px 7px;border-radius:6px}
+#choices .selected{border-color:#ffc489;background:#362d27}
+#choices .win{border-color:var(--mint);background:#20372e}
+article{border:1px solid var(--line);border-radius:20px;background:#192329;overflow:hidden;align-self:start}
+aside{padding:17px 22px;border-bottom:1px solid var(--line);font-size:14px}
+#graph{padding:21px;background:radial-gradient(#334148 1px,transparent 1px) 0 0/16px 16px;display:flex;flex-direction:column;gap:15px}
+.node{display:flex;align-items:center;gap:12px;font-size:14px;position:relative}
+.node i{display:grid;place-items:center;border-radius:50%;width:32px;height:32px;background:#26353c;border:1px solid #6a808b;font:14px monospace}
+.node+.node:before{content:"";position:absolute;left:15px;top:-15px;height:15px;border-left:2px solid #667980}
+.node:last-child i{background:var(--mint);color:#162923}
+.node b{margin-left:auto;color:var(--mint);font:12px monospace}
+.line{padding:12px 21px;border-top:1px solid var(--line);font-size:14px;display:flex;justify-content:space-between;gap:12px}
+code{font:14px monospace;color:#ffcd98;overflow-wrap:anywhere}
+.empty{color:var(--muted)}
+#feedback{padding:16px 20px;background:#212f36;min-height:100px;font-size:15px}
+#feedback p{margin:6px 0 0}
+#feedback strong{color:#ffd2a4}#feedback.good strong{color:var(--mint)}
+footer{margin-top:34px;border-top:1px solid var(--line);padding-top:20px;flex-wrap:wrap}
+#next[hidden]{display:none}
+@media(max-width:760px){nav{grid-template-columns:repeat(3,1fr);margin:18px 0}section{display:block;margin-top:24px}article{margin-top:20px}header strong{font-size:17px}header a{font-size:12px}#choices button{font-size:14px;padding:9px}.node{gap:7px;font-size:13px}.line{padding:10px 15px}footer{margin-top:18px}footer div{display:flex;flex-wrap:wrap;gap:6px}footer button{padding:8px;font-size:13px}}
+</style></head>
+<body><main>
+<header><strong><mark>↱</mark>Git Rescue Lab</strong><a href="https://github.com/DeepakDevLabs18/git-rescue-lab" target="_blank" rel="noopener">Star on GitHub ↗</a></header>
+<nav aria-label="Choose a challenge"></nav>
+<div class="row"><span class="label" id="count"></span><small id="score"></small></div>
+<section><div>
+<h1 id="title"></h1><p id="prompt"></p>
+<strong>Which command would you run?</strong>
+<div id="choices"></div>
+</div>
+<article><aside><strong id="state">Starting state</strong><span class="label">⑂ main</span></aside>
+<div id="graph"></div><div id="files"></div>
+<div id="feedback" role="status" aria-live="polite"></div>
+</article></section>
+<footer><small>Simulation only · No shell access · Every choice starts from the same snapshot</small>
+<div><button id="share">Copy mission link</button> <button id="reset">Reset view</button> <button class="primary" id="next" hidden>Next →</button></div></footer>
+</main>
+<script>
+// Each snapshot is [commit IDs on main, staged, unstaged, stash count].
+const clean=['ABC','','',0], file='app.js', work=['ABC','',file,0], staged=['ABC',file,'',0];
+const labs=[
+['Undo','I committed too soon.','Commit C is local. Undo it and keep its changes staged so you can add one more file before committing again.',clean,[
+['git reset --mixed HEAD~1',['AB','',file,0],'The commit moved off main. Your edit is still on disk, but you need to stage it again.'],
+['git reset --soft HEAD~1',['AB',file,'',0],'Only the branch pointer moves. The index still holds your edit, ready for the next commit.'],
+['git reset --hard HEAD~1',['AB','','',0],'The tracked file is back to its older contents. A hard reset can discard uncommitted work.']],1],
+['Unstage','I staged the wrong file.','You edited app.js and staged it. Take it out of the next commit without changing the file on disk.',staged,[
+['git restore --staged app.js',work,'The index takes the version from HEAD. Your working file keeps the edit.'],
+['git restore app.js',staged,'The working file is restored from the index. Both already contain the edit.'],
+['git reset --hard HEAD',clean,'The staged edit was overwritten in both the index and working tree.']],0],
+['Shared','The fix broke production.','Commit C is already on shared main. Reverse its change with a new commit so your team keeps the existing history.',clean,[
+['git reset --hard HEAD~1',['AB','','',0],'Your local branch moved back. This creates no public record of the reversal.'],
+['git restore --source=HEAD~1 app.js',work,'You restored the older file locally. The reversal is still uncommitted.'],
+['git revert --no-edit HEAD',['ABCR','','',0],'Revert adds R, the inverse of C. Existing commit IDs stay intact.']],2],
+['Pause','An urgent review just landed.','You have an unstaged edit to tracked app.js. Save it for later, leave main unchanged and get a clean working tree.',work,[
+['git add app.js',staged,'The edit moved into the index. Your checkout still has a pending change.'],
+['git stash push',['ABC','','',1],'The edit is saved in a stash. Use git stash apply later to bring it back while keeping the stash.'],
+['git restore app.js',clean,'The working tree is clean because the unstaged edit was discarded. No copy was saved.']],1],
+['Recover','My work is in a stash.','Restore the saved edit as an unstaged change. Keep the stash as a backup in case you need it again.',['ABC','','',1],[
+['git stash pop',work,'The edit applied cleanly, so pop also removed the stash entry.'],
+['git stash drop',clean,'Drop removes the saved entry without applying it.'],
+['git stash apply',['ABC','',file,1],'Apply restores the edit and keeps its stash entry.']],2],
+['Transfer','I need one fix from another branch.','The side branch adds a prototype in D and a separate typo fix in E. Copy only E onto main. The fix touches a different file.',clean,[
+['git cherry-pick side',["ABCF",'','',0],'The tip of side is E. Cherry-pick copies its patch into a new commit on main, leaving D behind.'],
+['git merge --ff-only side',['ABCDE','','',0],'Main advances to E through D. The prototype came along too.'],
+['git cherry-pick side~1',['ABCG','','',0],'One parent before E is D. This copies the prototype instead of the typo fix.']],0]
+];
+const names={A:'Start project',B:'Add checkout',C:'Edit app.js',R:'Revert C',D:'Prototype',E:'Fix typo',F:'Copy E · Fix typo',G:'Copy D · Prototype'};
+const $=id=>document.getElementById(id),done=new Set();
+let current=0;
+function buttons(){
+ document.querySelector('nav').replaceChildren(...labs.map(([name],n)=>{
+ const b=document.createElement('button');b.textContent=(done.has(n)?'✓ ':n+1+' ')+name;b.setAttribute('aria-current',String(n===current));b.onclick=()=>openLab(n);return b
+ }));
+ $('score').textContent=done.size===labs.length?'All six rescued!':done.size+' / '+labs.length+' solved';
+}
+function view([ids,index,tree,stash]){
+ $('graph').innerHTML=[...ids].map((id,n)=>'<div class="node"><i>'+id+'</i>'+names[id]+(n===ids.length-1?'<b>HEAD</b>':'')+'</div>').join('');
+ const lines=[['Staged',index],['Unstaged',tree],['Stash',stash?'1 saved edit':'']];
+ if(current===5)lines.unshift(['Side branch','C → D → E']);
+ $('files').innerHTML=lines.map(([k,v])=>'<div class="line">'+k+'<code class="'+(v?'':'empty')+'">'+(v||'none')+'</code></div>').join('');
+}
+function openLab(n){
+ current=n;buttons();$('share').textContent='Copy mission link';const [,title,prompt,start,choices,answer]=labs[n];
+ $('count').textContent='Mission 0'+(n+1)+' / 06';$('title').textContent=title;$('prompt').textContent=prompt;
+ $('state').textContent='Starting state';view(start);$('next').hidden=true;
+ $('feedback').className='';$('feedback').textContent='Pick a command to preview its effect here. You can try every option.';
+ $('choices').replaceChildren(...choices.map(([cmd,after,why],i)=>{
+ const b=document.createElement('button');b.innerHTML='<kbd>'+'ABC'[i]+'</kbd>'+cmd;
+ b.onclick=()=>{
+ const ok=i===answer;for(const child of $('choices').children)child.className='';
+ b.className=ok?'selected win':'selected';view(after);$('state').textContent='After option '+'ABC'[i];
+ $('feedback').className=ok?'good':'';
+ $('feedback').innerHTML='<strong>'+(ok?'Rescued!':'Try another command')+'</strong><p>'+why+'</p>';
+ if(ok){done.add(n);buttons()}
+ $('next').hidden=!ok;$('next').textContent=done.size===labs.length?'Play again':'Next unsolved →';
+ if(matchMedia('(max-width:760px)').matches)document.querySelector('article').scrollIntoView({block:'nearest'});
+ };return b
+ }));
+ window.scrollTo(0,0);
+}
+$('reset').onclick=()=>openLab(current);
+$('next').onclick=()=>{if(done.size===labs.length){done.clear();openLab(0);return}
+ let n=current;do{n=(n+1)%labs.length}while(done.has(n));openLab(n)};
+$('share').onclick=async()=>{
+ const url='https://deepakdevlabs18.github.io/git-rescue-lab/#'+labs[current][0].toLowerCase();
+ try{await navigator.clipboard.writeText(url);$('share').textContent='Link copied'}
+ catch{window.prompt('Copy this mission link',url)}
+};
+openLab(Math.max(0,labs.findIndex(lab=>lab[0].toLowerCase()===location.hash.slice(1))));
+</script></body></html>
