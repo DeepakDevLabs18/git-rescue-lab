@@ -1,12 +1,24 @@
 # Git Rescue Lab
 
-**Would you run `git reset --soft`, `--mixed`, or `--hard` if you wanted to undo a commit and keep its changes staged?**
+[![A browser demo comparing git reset --mixed and --soft. Both move HEAD back, but only --soft leaves app.js staged.](docs/undo.gif)](https://deepakdevlabs18.github.io/git-rescue-lab/)
 
-[Play the six missions](https://deepakdevlabs18.github.io/git-rescue-lab/) · [Jump to the final challenge](https://deepakdevlabs18.github.io/git-rescue-lab/#transfer) · [Report an issue](https://github.com/DeepakDevLabs18/git-rescue-lab/issues/new)
+**Committed too soon? Try three ways to undo it without touching your own files.** Git Rescue Lab helps developers learning Git see what each command does to their commits, staged changes, working files and stash.
 
-Pick a command and watch the commit history, staging area, working tree and stash change. Try the other choices to see exactly where the results diverge. Each choice starts from the original snapshot.
+**[Play now](https://deepakdevlabs18.github.io/git-rescue-lab/)** · [Try the hardest mission](https://deepakdevlabs18.github.io/git-rescue-lab/#transfer) · [Good first issues](https://github.com/DeepakDevLabs18/git-rescue-lab/labels/good%20first%20issue)
 
-**No installation. No real repository access.** The browser uses predefined outcomes. A separate test suite checks them against real Git in temporary repositories.
+## 30-second quick start
+
+Open the [Undo mission](https://deepakdevlabs18.github.io/git-rescue-lab/#undo). Pick `--mixed` and look at **Unstaged**. Then pick `--soft` and look at **Staged**. Each attempt starts from the same snapshot.
+
+Prefer a local copy? With Git and Python 3 installed, run these commands and visit [localhost:8000](http://127.0.0.1:8000/).
+
+```sh
+git clone https://github.com/DeepakDevLabs18/git-rescue-lab.git
+cd git-rescue-lab
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+You can also open `index.html` directly. The browser uses predefined outcomes and has no shell access. A separate test suite checks all **18 choices** against real Git in temporary repositories.
 
 ## Challenge a teammate
 
@@ -36,3 +48,5 @@ The examples use tracked files, cleanly applicable patches and simplified commit
 Have a Git mistake worth practicing? [Suggest a mission](https://github.com/DeepakDevLabs18/git-rescue-lab/issues/new) with a starting state, three plausible commands and the exact result you want. Use invented examples and keep private code out of issues.
 
 Star the project if you want to find it again before your next Git rescue.
+
+[Contribution guide](CONTRIBUTING.md) · [MIT license](LICENSE)
